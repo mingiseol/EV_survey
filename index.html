@@ -48,7 +48,8 @@ h1{font-size:28px;line-height:1.3;font-weight:800;letter-spacing:-.5px}
 
 /* quiz */
 .top{display:flex;align-items:center;gap:12px;margin-bottom:6px}
-.back{width:36px;height:36px;border-radius:50%;background:#fff;border:1px solid var(--line);font-size:18px;display:grid;place-items:center}
+.back{height:38px;padding:0 14px 0 10px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:700;display:flex;align-items:center;gap:2px;white-space:nowrap}
+.back:active{background:#f1f5f9}
 .back[disabled]{opacity:.3}
 .bar{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .35s ease}
@@ -129,7 +130,7 @@ ul.why li span{color:var(--sub);font-size:12.5px;display:block}
   <!-- QUIZ -->
   <section class="screen" id="s-quiz">
     <div class="top">
-      <button class="back" id="back" aria-label="이전">‹</button>
+      <button class="back" id="back" aria-label="이전 질문"><span style="font-size:20px;line-height:1">‹</span> 이전</button>
       <div class="bar"><i id="barfill"></i></div>
       <div class="count" id="count">1/11</div>
     </div>
@@ -299,18 +300,16 @@ function evaluate(a){
   const {raw,pct}=calcScores(a);
   const ex=getExclusions(a);
   const avail=CARS.filter(c=>!ex[c]).sort((x,y)=>pct[y]-pct[x] || raw[y]-raw[x]);
-  const top=avail[0];
-  let winner=top, alt=null, verdict="confirm";
+  let winner=avail[0], alt=null, verdict="confirm";
   if(avail.length>1){
     const diff=pct[avail[0]]-pct[avail[1]];
-    if(diff>=10){ verdict="confirm"; }
-    else if(diff>=5){ verdict="alt"; alt=avail[1]; }
-    else{
-      const near=avail.filter(c=>pct[avail[0]]-pct[c]<5);
-      const picked=tieBreak(near,a);
-      winner=picked[0]; verdict="tie";
-      alt=avail.find(c=>c!==winner && near.includes(c)) || avail[1];
+    if(raw[avail[0]]===raw[avail[1]]){
+      const tied=avail.filter(c=>raw[c]===raw[avail[0]]);
+      winner=tieBreak(tied,a)[0];
+      alt=avail.find(c=>c!==winner && tied.includes(c));
+      verdict="tie";
     }
+    else if(diff<10){ alt=avail[1]; verdict=diff<5?"close":"alt"; }
   }
   return {raw,pct,ex,avail,winner,alt,verdict};
 }
@@ -339,7 +338,6 @@ function renderQ(){
   $("qtitle").textContent=q.title;
   $("qhint").textContent=q.hint||"";
   $("qhint").style.display=q.hint?"block":"none";
-  $("back").disabled=idx===0;
   const box=$("opts"); box.innerHTML="";
   q.opts.forEach(o=>{
     const b=document.createElement("button");
@@ -357,13 +355,13 @@ function pick(q,o,btn){
   btn.classList.add("sel");
   setTimeout(()=>{
     locked=false;
-    if(idx<QUESTIONS.length-1){ idx++; renderQ(); }
-    else{ $("barfill").style.width="100%"; renderResult(); }
+    if(idx<QUESTIONS.length-1){ idx++; history.pushState({v:"quiz",i:idx},""); renderQ(); }
+    else{ $("barfill").style.width="100%"; history.pushState({v:"result"},""); renderResult(); }
   },260);
 }
 function renderResult(){
   const r=evaluate(answers), w=r.winner, info=CAR_INFO[w];
-  const tag={confirm:"확실한 추천",alt:"추천 · 대안 있음",tie:"근소한 차이 · 세부 기준으로 결정"}[r.verdict];
+  const tag={confirm:"확실한 추천",alt:"추천 · 대안 있음",close:"근소한 차이 · 대안도 고려해보세요",tie:"동점 · 세부 기준으로 결정"}[r.verdict];
   const win=$("winner"); win.style.background="linear-gradient(135deg,"+info.hex+","+info.hex+"cc)";
   win.innerHTML='<span class="tag">'+tag+'</span><h2>'+w+'</h2><div class="full">'+info.full+'</div><p class="one">'+info.one+'</p>'+
     (r.alt?'<div class="alt">함께 고려해볼 만한 차종: <b>'+r.alt+'</b></div>':"");
@@ -408,9 +406,16 @@ function renderResult(){
   show("s-result");
 }
 
-$("start").onclick=()=>{idx=0;answers={};renderQ();show("s-quiz")};
-$("back").onclick=()=>{ if(idx>0){idx--;renderQ()} };
-$("restart").onclick=()=>{idx=0;answers={};show("s-intro")};
+history.replaceState({v:"intro"},"");
+$("start").onclick=()=>{idx=0;answers={};history.pushState({v:"quiz",i:0},"");renderQ();show("s-quiz")};
+$("back").onclick=()=>history.back();
+$("restart").onclick=()=>{idx=0;answers={};history.pushState({v:"intro"},"");show("s-intro")};
+window.addEventListener("popstate",e=>{
+  const s=e.state||{v:"intro"};
+  if(s.v==="quiz"){ idx=s.i; locked=false; renderQ(); show("s-quiz"); }
+  else if(s.v==="result" && QUESTIONS.every(q=>answers[q.id])){ renderResult(); }
+  else { show("s-intro"); }
+});
 $("share").onclick=async()=>{
   const data={title:document.title,text:"나에게 맞는 전동화 차종은? 11개 질문으로 알아보세요.",url:location.href};
   try{
