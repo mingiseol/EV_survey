@@ -48,9 +48,8 @@ h1{font-size:28px;line-height:1.3;font-weight:800;letter-spacing:-.5px}
 
 /* quiz */
 .top{display:flex;align-items:center;gap:12px;margin-bottom:6px}
-.back{height:38px;padding:0 14px 0 10px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:700;display:flex;align-items:center;gap:2px;white-space:nowrap}
-.back:active{background:#f1f5f9}
-.back[disabled]{opacity:.3}
+.btn.back{margin-top:24px;padding:16px;font-size:16px;border:2px solid var(--line)}
+.btn.back:active{background:#f1f5f9}
 .bar{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .35s ease}
 .count{font-size:13px;color:var(--sub);font-weight:600;min-width:42px;text-align:right}
@@ -130,7 +129,6 @@ ul.why li span{color:var(--sub);font-size:12.5px;display:block}
   <!-- QUIZ -->
   <section class="screen" id="s-quiz">
     <div class="top">
-      <button class="back" id="back" aria-label="이전 질문"><span style="font-size:20px;line-height:1">‹</span> 이전</button>
       <div class="bar"><i id="barfill"></i></div>
       <div class="count" id="count">1/11</div>
     </div>
@@ -140,6 +138,7 @@ ul.why li span{color:var(--sub);font-size:12.5px;display:block}
       <div class="qhint" id="qhint"></div>
       <div class="opts" id="opts"></div>
     </div>
+    <button class="btn ghost back" id="back" aria-label="이전 질문">‹ 이전 질문으로</button>
   </section>
 
   <!-- RESULT -->
@@ -338,6 +337,7 @@ function renderQ(){
   $("qtitle").textContent=q.title;
   $("qhint").textContent=q.hint||"";
   $("qhint").style.display=q.hint?"block":"none";
+  $("back").textContent=idx===0?"‹ 처음 화면으로":"‹ 이전 질문으로";
   const box=$("opts"); box.innerHTML="";
   q.opts.forEach(o=>{
     const b=document.createElement("button");
